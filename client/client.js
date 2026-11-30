@@ -2970,16 +2970,30 @@ window.__ModuleLoader__.load({
 
       const makeToken = () => '【疑问 ' + Math.random().toString(36).slice(2, 6) + '】'
 
-      const composeQuestion = (quote, question) =>
-        [
-          '【我有疑问】',
-          String(quote || '')
-            .split('\n')
-            .map((line) => '> ' + line)
-            .join('\n'),
+      /**
+       * 旁路会话的提问格式。要点：说清引文出处（不是最后一条消息）、限定作答范围、
+       * 明确禁止反问和「要不要继续」这类占位式结尾。
+       */
+      const composeQuestion = (quote, question) => {
+        const quoted = String(quote || '')
+          .trim()
+          .split(/\r?\n/)
+          .filter((line) => line.trim().length > 0)
+          .map((line) => '> ' + line)
+          .join('\n')
+        return [
+          '下面这段文字是我从你早先的回复里选中的原文，不是我最后一条消息：',
+          quoted,
           '',
-          question,
+          '我的问题：' + question,
+          '',
+          '作答要求：',
+          '1. 只针对上面这段引文和我的问题，不要改答其他话题；',
+          '2. 直接给出结论、原因和必要的例子；',
+          '3. 不要向我提问，不要让我在几个选项之间做选择，不要等我确认，也不要以「要不要继续」这类问题结尾；',
+          '4. 信息不足时，先写明你的假设，然后照常作答。',
         ].join('\n')
+      }
 
       /** 取旁路会话里属于本次提问那一段的助手文字。 */
       const readAnswer = (target, token) => {
@@ -3656,7 +3670,11 @@ window.__ModuleLoader__.load({
             Promise.resolve(binding?.session?.rename?.('疑问 · ' + briefly(quote, 18))).catch(() => {})
             const target = ctx.uiConversation.binding(child).target('chat')
             const token = makeToken()
-            const unsubscribe = target.subscribe(() => card.text(readAnswer(target, token)))
+            const unsubscribe = target.subscribe(() => {
+              const answer = readAnswer(target, token)
+              card.text(answer)
+              if (answer && answer.length > 0) card.status('已完成（关闭即归档这个旁路会话）')
+            })
             card.onClose(() => {
               try {
                 unsubscribe?.()
