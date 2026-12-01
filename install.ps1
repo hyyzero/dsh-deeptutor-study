@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   把 dsh-deeptutor-study（本地增强版）安装到这台电脑的 DeepSeek Harness。
 

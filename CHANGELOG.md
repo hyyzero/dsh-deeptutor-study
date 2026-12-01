@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- 修复：Windows PowerShell 5.1 按 ANSI 读取脚本导致 setup.ps1 解析失败（三个 .ps1 改为 UTF-8 with BOM）
+- 修复：准备学习环境后宿主仍找不到 DeepTutor 主目录；setup 现在写入 runtime/home.txt，并持久化 DEEPTUTOR_HOME
+- 修复：主目录尚未建立时，知识库页面报 ENOENT；列目录前会先建目录并容错
+
 ## 0.1.2
 
 - 新增「选段提问」：选中回复里的一段文字，浮条上出现「我有疑问」

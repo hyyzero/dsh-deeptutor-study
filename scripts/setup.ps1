@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Prepare the local DeepTutor environment for dsh-deeptutor-study.
 
@@ -29,7 +29,7 @@ $Python = Join-Path $Venv 'Scripts\python.exe'
 $Models = Join-Path $PluginRoot 'models'
 $Home_ = if ($env:DEEPTUTOR_HOME) { $env:DEEPTUTOR_HOME } else { Join-Path $PluginRoot 'deeptutor-home' }
 
-New-Item -ItemType Directory -Force -Path $Runtime, $Models | Out-Null
+New-Item -ItemType Directory -Force -Path $Runtime, $Models, $Home_ | Out-Null
 $env:PYTHONIOENCODING = 'utf-8'
 $env:NO_PROXY = '127.0.0.1,localhost,::1'
 $env:no_proxy = $env:NO_PROXY
@@ -89,6 +89,12 @@ else {
     Start-Sleep -Seconds 3
     Info "已后台启动（端口 $EmbedPort）"
 }
+
+# 让宿主路由知道 DeepTutor 主目录在哪（setx 只对新进程生效，所以另写一个指针文件）
+Set-Content -Path (Join-Path $Runtime 'home.txt') -Value $Home_ -Encoding ASCII -NoNewline
+try { [Environment]::SetEnvironmentVariable("DEEPTUTOR_HOME", $Home_, "User") } catch {}
+try { [Environment]::SetEnvironmentVariable('DEEPTUTOR_LOCAL_BIN', (Join-Path $Venv 'Scripts\deeptutor.exe'), 'User') } catch {}
+Info "DeepTutor 主目录：$Home_"
 
 Write-Host ''
 Write-Host '完成。接下来：' -ForegroundColor Green

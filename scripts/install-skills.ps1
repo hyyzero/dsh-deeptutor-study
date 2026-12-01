@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Copy the bundled skills into the Harness skills directory.
 #>
