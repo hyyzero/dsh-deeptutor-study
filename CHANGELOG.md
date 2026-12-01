@@ -2,6 +2,8 @@
 
 ## 0.1.3
 
+- 侧栏三个入口（错题本 / 知识库管理 / 温习）合并成一个「学习」入口，页面顶部用三张卡片切换
+
 - 修复：Windows PowerShell 5.1 按 ANSI 读取脚本导致 setup.ps1 解析失败（三个 .ps1 改为 UTF-8 with BOM）
 - 修复：准备学习环境后宿主仍找不到 DeepTutor 主目录；setup 现在写入 runtime/home.txt，并持久化 DEEPTUTOR_HOME
 - 修复：主目录尚未建立时，知识库页面报 ENOENT；列目录前会先建目录并容错

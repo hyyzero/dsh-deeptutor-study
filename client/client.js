@@ -21,6 +21,107 @@ window.__ModuleLoader__.load({
   id: 'dsh-deeptutor-study',
   factory(require) {
     /**
+     * 侧栏「学习」：三个页面用顶部三张卡片切换，避免侧栏堆一排入口。
+     */
+    const unified = (function (require) {
+      const React = require('react')
+      const h = React.createElement
+
+      /** 合并后唯一的页面 key / 侧栏 id。 */
+      const NS = 'dsh-deeptutor-study'
+      const SIDEBAR_ORDER = 6
+
+      const styles = {
+        page: {
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+          height: '100%',
+          minHeight: 0,
+          boxSizing: 'border-box',
+          padding: '18px 20px 20px',
+        },
+        tabs: { display: 'flex', gap: 10, flexWrap: 'wrap', flex: '0 0 auto' },
+        tab: {
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          padding: '10px 14px',
+          borderRadius: 10,
+          border: '0.5px solid var(--dsw-alias-border-l2)',
+          background: 'var(--dsw-alias-bg-layer-1)',
+          color: 'var(--dsw-alias-label-primary)',
+          fontSize: 13,
+          cursor: 'pointer',
+        },
+        tabActive: {
+          borderColor: 'var(--dsw-alias-brand-primary, #4d6bfe)',
+          boxShadow: 'inset 0 0 0 1px var(--dsw-alias-brand-primary, #4d6bfe)',
+        },
+        tabSub: { fontSize: 11, color: 'var(--dsw-alias-label-tertiary)' },
+        body: { flex: '1 1 auto', minHeight: 0, overflow: 'auto' },
+      }
+
+      const HINT = {
+        'dsh-deeptutor-study/wrongbook': '按知识点归组的错题与复习',
+        'dsh-deeptutor-study/knowledge': '建库、放资料、看索引',
+        'dsh-deeptutor-study/review': '按讲解→出题→判分复习',
+      }
+
+      function StudyIcon() {
+        return h(
+          'svg',
+          { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8 },
+          h('path', { d: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16.5H6.5A2.5 2.5 0 0 0 4 22z' }),
+          h('path', { d: 'M8 7h7M8 11h5' }),
+        )
+      }
+
+      function Page() {
+        const panels = studyPanels.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        const [active, setActive] = React.useState(() => (panels[0] ? panels[0].id : null))
+        const current = panels.find((panel) => panel.id === active) ?? panels[0]
+        return h(
+          'div',
+          { style: styles.page },
+          h(
+            'div',
+            { style: styles.tabs },
+            panels.map((panel) =>
+              h(
+                'button',
+                {
+                  key: panel.id,
+                  type: 'button',
+                  style: { ...styles.tab, ...(panel.id === current?.id ? styles.tabActive : null) },
+                  onClick: () => setActive(panel.id),
+                },
+                h('span', { style: { display: 'flex' } }, panel.Icon ? h(panel.Icon) : null),
+                h(
+                  'span',
+                  null,
+                  panel.title,
+                  HINT[panel.id] ? h('span', { style: { ...styles.tabSub, display: 'block' } }, HINT[panel.id]) : null,
+                ),
+              ),
+            ),
+          ),
+          h('div', { style: styles.body }, current ? h(current.Page) : null),
+        )
+      }
+
+      return {
+        inject: ['slots'],
+        apply(ctx) {
+          ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: NS }, Page))
+          ctx.slots.inject('sidebar.panellist', () =>
+            ctx.slots.register({ name: 'sidebar.panellist', id: NS, order: SIDEBAR_ORDER, label: () => '学习' }, StudyIcon),
+          )
+        },
+      }
+    })(require)
+
+    /**
      * 「选段提问」的作用范围：只在学习模式出现，还是所有会话都出现。
      * 功能本体和「功能」面板里的选择器共用一个状态，避免两处读到的值不一样。
      * 读不到当前预设时按「全局可用」处理，宁可多显示也不要静默失效。
@@ -82,6 +183,9 @@ window.__ModuleLoader__.load({
         },
       }
     })()
+
+    /** 合并成一个侧栏入口后，各页面在这里登记。 */
+    const studyPanels = []
 
     const wrongbook = (function (require) {
 
@@ -1102,30 +1206,7 @@ window.__ModuleLoader__.load({
         }
 
         const NotebookPage = createPage(ctx, t)
-
-        ctx.slots.inject('main', () =>
-          ctx.slots.register(
-            {
-              name: 'main',
-              key: NS,
-              locale: NS,
-            },
-            NotebookPage,
-          ),
-        )
-
-        ctx.slots.inject('sidebar.panellist', () =>
-          ctx.slots.register(
-            {
-              name: 'sidebar.panellist',
-              id: NS,
-              order: SIDEBAR_ORDER,
-              label: () => t('panel'),
-              locale: NS,
-            },
-            NotebookIcon,
-          ),
-        )
+        studyPanels.push({ id: NS, title: '错题本', order: SIDEBAR_ORDER, Icon: NotebookIcon, Page: NotebookPage })
 
         const layout = service(ctx, 'layout')
         ctx.effect(() => () => {
@@ -2415,14 +2496,7 @@ window.__ModuleLoader__.load({
         }
 
         const Page = createPage(ctx, t)
-
-        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: NS, locale: NS }, Page))
-        ctx.slots.inject('sidebar.panellist', () =>
-          ctx.slots.register(
-            { name: 'sidebar.panellist', id: NS, order: SIDEBAR_ORDER, label: () => t('panel'), locale: NS },
-            KbIcon,
-          ),
-        )
+        studyPanels.push({ id: NS, title: '知识库管理', order: SIDEBAR_ORDER, Icon: KbIcon, Page })
 
         const layout = service(ctx, 'layout')
         ctx.effect(() => () => {
@@ -2748,13 +2822,7 @@ window.__ModuleLoader__.load({
           }
 
           const Page = createPage(ctx, t)
-          ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: NS, locale: NS }, Page))
-          ctx.slots.inject('sidebar.panellist', () =>
-            ctx.slots.register(
-              { name: 'sidebar.panellist', id: NS, order: SIDEBAR_ORDER, label: () => t('panel'), locale: NS },
-              ReviewIcon,
-            ),
-          )
+          studyPanels.push({ id: NS, title: '温习', order: SIDEBAR_ORDER, Icon: ReviewIcon, Page })
         },
       }
     })(require)
@@ -4899,6 +4967,7 @@ window.__ModuleLoader__.load({
         knowledge.apply(ctx)
         review.apply(ctx)
         composer.apply(ctx)
+        unified.apply(ctx)
         askselect.apply(ctx)
       },
     }
