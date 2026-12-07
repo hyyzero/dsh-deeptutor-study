@@ -97,12 +97,17 @@ else {
 Info '依赖装好了'
 
 Step '启用学习模块'
-$Deeptutor = Join-Path $Venv 'Scriptsdeeptutor.exe'
+$Deeptutor = Join-Path $Venv "Scripts\deeptutor.exe"
 $LearningModules = @('core', 'knowledge', 'parsing', 'questions', 'visualize', 'mastery', 'books', 'solve', 'research', 'memory', 'notebook')
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 foreach ($m in $LearningModules) {
-    & $Deeptutor module enable $m *> $null
+    if (Test-Path $Deeptutor) { & $Deeptutor module enable $m *> $null }
+    else { & $Python -m deeptutor module enable $m *> $null }
 }
-Info ("已启用：" + ($LearningModules -join ' '))
+$ErrorActionPreference = $prevEap
+if (-not (Test-Path $Deeptutor)) { Write-Host "!!  没找到 deeptutor 命令行入口，模块启用可能没跑全。手动检查：python -m deeptutor module list" -ForegroundColor Yellow }
+else { Info ("已启用：" + ($LearningModules -join " ")) }
 
 Step '写 DeepTutor 配置（复用 Harness 里的 DeepSeek 凭据）'
 & $Python (Join-Path $PSScriptRoot 'configure.py') --plugin-root $PluginRoot --home $Home_ --embed-port $EmbedPort
