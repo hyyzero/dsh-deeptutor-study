@@ -12,12 +12,18 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$PluginRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$PluginRoot = '',
     [string]$Mirror = 'https://pypi.tuna.tsinghua.edu.cn/simple',
     [int]$EmbedPort = 8787,
     [switch]$SkipModel
 )
 
+# $PSScriptRoot is empty inside param() defaults once [CmdletBinding()] is present,
+# so the plugin root is resolved here instead.
+if ([string]::IsNullOrEmpty($PluginRoot)) {
+    $scriptDir = if ([string]::IsNullOrEmpty($PSScriptRoot)) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { $PSScriptRoot }
+    $PluginRoot = Split-Path -Parent $scriptDir
+}
 $ErrorActionPreference = 'Stop'
 function Step($m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Info($m) { Write-Host "    $m" }
@@ -63,10 +69,40 @@ else {
 }
 
 Step '安装 DeepTutor（可能需要几分钟）'
-& $Python -m pip install --disable-pip-version-check --upgrade pip -i $Mirror | Out-Null
-& $Python -m pip install --disable-pip-version-check -i $Mirror 'deeptutor==1.7.2' 'deeptutor-books==1.7.2' 'fastembed>=0.3' 'zstandard'
-if ($LASTEXITCODE -ne 0) { Fail '依赖安装失败。换成别的镜像重试：-Mirror https://mirrors.aliyun.com/pypi/simple' }
+$DeeptutorVersion = '1.7.5'
+$Pkgs = @(
+    "deeptutor==$DeeptutorVersion",
+    "deeptutor-books==$DeeptutorVersion",
+    'deeptutor-solve',
+    'deeptutor-research',
+    'deeptutor-memory',
+    'deeptutor-notebook',
+    'fastembed>=0.3',
+    'zstandard'
+)
+$Uv = (Get-Command uv -ErrorAction SilentlyContinue).Source
+if ($Uv) {
+    Info "使用 uv 安装：$Uv"
+    $env:UV_INDEX_URL = $Mirror
+    $env:UV_CACHE_DIR = Join-Path $Runtime 'uv-cache'
+    & $Uv pip install --python $Python @Pkgs
+    if ($LASTEXITCODE -ne 0) { Fail '依赖安装失败。重试时可换镜像：-Mirror https://mirrors.aliyun.com/pypi/simple' }
+}
+else {
+    Info '没有 uv，回退到 pip（较慢，可能长时间无输出）'
+    & $Python -m pip install --disable-pip-version-check --upgrade pip -i $Mirror | Out-Null
+    & $Python -m pip install --disable-pip-version-check -i $Mirror @Pkgs
+    if ($LASTEXITCODE -ne 0) { Fail '依赖安装失败。换成别的镜像重试：-Mirror https://mirrors.aliyun.com/pypi/simple' }
+}
 Info '依赖装好了'
+
+Step '启用学习模块'
+$Deeptutor = Join-Path $Venv 'Scriptsdeeptutor.exe'
+$LearningModules = @('core', 'knowledge', 'parsing', 'questions', 'visualize', 'mastery', 'books', 'solve', 'research', 'memory', 'notebook')
+foreach ($m in $LearningModules) {
+    & $Deeptutor module enable $m *> $null
+}
+Info ("已启用：" + ($LearningModules -join ' '))
 
 Step '写 DeepTutor 配置（复用 Harness 里的 DeepSeek 凭据）'
 & $Python (Join-Path $PSScriptRoot 'configure.py') --plugin-root $PluginRoot --home $Home_ --embed-port $EmbedPort

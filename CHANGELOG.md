@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4
+
+- 修复：「准备学习环境」原来只装 deeptutor 本体，讲解/研究/笔记本/记忆四个模块缺失且升级后会掉启用状态。现在安装 solve、research、memory、notebook，并逐个启用 core/knowledge/parsing/questions/visualize/mastery/books 等模块，装完即为 ready
+- 改进：优先用 uv 安装依赖（没有 uv 才回退 pip）。pip 解析 deeptutor 依赖时会长时间回查，实测卡住十分钟以上；uv 两分钟内装完
+- 依赖版本对齐到 1.7.5（deeptutor 与 books 同版本，避免模块版本错配导致 ready=false）
+- 修复：带 `[CmdletBinding()]` 的脚本里，`$PSScriptRoot` 在 `param()` 默认值中是空字符串，导致「准备学习环境」报 `Split-Path : Cannot bind argument to parameter Path because it is an empty string`。改为在脚本正文里解析插件根目录，并对 `$MyInvocation.MyCommand.Path` 兜底（`scripts/setup.ps1`、`scripts/install-skills.ps1`）
 ## 0.1.3
 
 - 侧栏三个入口（错题本 / 知识库管理 / 温习）合并成一个「学习」入口，页面顶部用三张卡片切换

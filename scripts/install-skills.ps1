@@ -3,8 +3,14 @@
   Copy the bundled skills into the Harness skills directory.
 #>
 [CmdletBinding()]
-param([string]$PluginRoot = (Split-Path -Parent $PSScriptRoot))
+param([string]$PluginRoot = '')
 
+# $PSScriptRoot is empty inside param() defaults once [CmdletBinding()] is present,
+# so the plugin root is resolved here instead.
+if ([string]::IsNullOrEmpty($PluginRoot)) {
+    $scriptDir = if ([string]::IsNullOrEmpty($PSScriptRoot)) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { $PSScriptRoot }
+    $PluginRoot = Split-Path -Parent $scriptDir
+}
 $ErrorActionPreference = 'Stop'
 $skillsHome = if ($env:DSH_HOME) { Join-Path $env:DSH_HOME 'skills' } else { Join-Path $env:USERPROFILE '.dsh\skills' }
 New-Item -ItemType Directory -Force -Path $skillsHome | Out-Null
