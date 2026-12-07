@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5
+
+- 修复：准备学习环境成功后，重启 DSH 面板又显示「未就绪」。两处就绪探测都依赖了不该依赖的东西——Python 路径只从 `DEEPTUTOR_LOCAL_BIN` 环境变量取（重启后进程可能拿不到），主目录只认 `knowledge_bases/kb_config.json`（新装还没有知识库时该文件不存在）。改为按插件内的 `runtime/venv`、`runtime/home.txt` 定位，主目录用 `data/user/settings/model_catalog.json` 判断
+- 修复：`resolveHome` 在 `runtime/home.txt` 缺失时回退到插件自带的 `deeptutor-home`
+
 ## 0.1.4
 
 - 修复：「准备学习环境」原来只装 deeptutor 本体，讲解/研究/笔记本/记忆四个模块缺失且升级后会掉启用状态。现在安装 solve、research、memory、notebook，并逐个启用 core/knowledge/parsing/questions/visualize/mastery/books 等模块，装完即为 ready
